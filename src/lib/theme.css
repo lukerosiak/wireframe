@@ -1,0 +1,90 @@
+/* Wireframe theme tokens. Built-in palettes for macOS; on Omarchy these will be
+   overwritten at runtime from the active Omarchy theme (later step). */
+:root {
+  --bg: #f6f5f1;
+  --bg-alt: #ecebe5;
+  --fg: #26251f;
+  --fg-muted: #7a786d;
+  --accent: #3b6ea5;
+  --border: #d6d4cb;
+  --selection: #cfdcec;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-size: 15px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1c1f;
+    --bg-alt: #232428;
+    --fg: #d9d7ce;
+    --fg-muted: #85837a;
+    --accent: #7fa7d6;
+    --border: #34363b;
+    --selection: #34465c;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--font-size);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--border);
+  padding: 0.35em 0.9em;
+  cursor: pointer;
+}
+button:hover { background: var(--bg-alt); }
+button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+/* Where a dragged file or card will land (dropFiles.ts, lineDrag.ts). */
+.drop-marker {
+  position: fixed;
+  z-index: 99;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* Card lines in the editor (references, documents, images) and their drag
+   grip (lineDrag.ts). */
+.cm-card {
+  display: flex;
+  align-items: flex-start;
+  /* Cards sit inside CodeMirror's pre-wrap content, where the whitespace
+     between a component's elements would otherwise render as blank lines. */
+  white-space: normal;
+}
+.cm-card-body {
+  flex: 1;
+  min-width: 0;
+}
+.cm-card-grip {
+  flex-shrink: 0;
+  width: 1.6ch;
+  margin-left: -0.2ch;
+  color: var(--fg-muted);
+  cursor: grab;
+  opacity: 0;
+  user-select: none;
+}
+.cm-card:hover .cm-card-grip { opacity: 0.8; }
+.cm-card-grip:hover { color: var(--accent); }
+.cm-card.is-dragged { opacity: 0.4; }
+body.dragging-line,
+body.dragging-line * { cursor: grabbing !important; }

@@ -2,7 +2,7 @@
   // A document: a file the user dropped into `wireframe/docs/`. Shown as an
   // icon plus its file name, with the extracted text available underneath.
   // Used both for a `@doc(id)` line and for a document's own block.
-  import { documentText, isMac, ocrDocument, openDocument, revealDocument } from "$lib/api";
+  import { documentText, fileManager, ocrDocument, openDocument, revealDocument } from "$lib/api";
   import { tree } from "$lib/outline.svelte";
 
   let { id, onremove, expandable = true }: { id: string; onremove?: () => void; expandable?: boolean } = $props();
@@ -58,7 +58,7 @@
     {#if node}
       <button class="name" title="Open in the default app" onclick={() => act(openDocument)}>{node.title}</button>
       <span class="actions">
-        <button onclick={() => act(revealDocument)}>Reveal in {isMac ? "Finder" : "Files"}</button>
+        <button onclick={() => act(revealDocument)}>Reveal in {fileManager}</button>
         {#if onremove}<button onclick={onremove}>Remove</button>{/if}
       </span>
     {:else}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import "$lib/theme.css";
   import { onMount } from "svelte";
-  import { isMac, lastVault, type VaultInfo } from "$lib/api";
+  import { isMac, isWindows, lastVault, type VaultInfo } from "$lib/api";
   import Welcome from "$lib/components/Welcome.svelte";
   import Shell from "$lib/components/Shell.svelte";
   import Tutorial from "$lib/components/Tutorial.svelte";
@@ -21,7 +21,21 @@
     if (!vault) tutorial = true;
   });
 
+  /**
+   * WebView2 (Windows) acts on browser shortcuts the page doesn't claim:
+   * reload would drop the last half-second of typing and reset the panes,
+   * and print or caret browsing make no sense here. Claim them.
+   */
+  function browserKey(e: KeyboardEvent) {
+    const k = e.key.toLowerCase();
+    return e.key === "F5" || e.key === "F7" || (e.ctrlKey && !e.altKey && (k === "r" || k === "p"));
+  }
+
   function onkeydown(e: KeyboardEvent) {
+    if (isWindows && browserKey(e)) {
+      e.preventDefault();
+      return;
+    }
     const mod = isMac ? e.metaKey : e.ctrlKey;
     if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "t") {
       e.preventDefault();

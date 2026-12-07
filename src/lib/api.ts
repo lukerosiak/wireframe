@@ -186,6 +186,9 @@ export const openImage = (relPath: string) => invoke<void>("open_image", { relPa
 export const revealImage = (relPath: string) => invoke<void>("reveal_image", { relPath });
 
 export const isMac = navigator.userAgent.includes("Mac");
+export const isWindows = navigator.userAgent.includes("Windows");
+/** What the system's file manager is called, for "Reveal in …". */
+export const fileManager = isMac ? "Finder" : isWindows ? "Explorer" : "Files";
 
 /** Small per-vault localStorage helper; never throws. */
 export function local<T>(vault: VaultInfo, key: string, fallback: T) {

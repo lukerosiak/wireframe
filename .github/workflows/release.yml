@@ -1,0 +1,51 @@
+# Push a tag like v0.2.0 to build the Windows installer and attach it to a
+# draft GitHub release, ready to check and publish. (Macs install with
+# scripts/install-mac.sh instead, which needs no signing; see README.)
+#
+# Before tagging, set the same version in package.json,
+# src-tauri/Cargo.toml and src-tauri/tauri.conf.json.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Wireframe ${{ github.ref_name }}
+          releaseDraft: true
+          releaseBody: |
+            **Windows:** download `Wireframe_…_x64-setup.exe` below and run it. It installs for you alone, with no administrator password.
+
+            Windows SmartScreen will say it "protected your PC", because the installer isn't code-signed. Click **More info**, then **Run anyway**. That's needed once per download.
+
+            **Mac:** paste this into Terminal (it builds the app on your Mac, and updates it if it's already installed):
+
+            ```
+            curl -fsSL https://raw.githubusercontent.com/lukerosiak/wireframe/main/scripts/install-mac.sh | bash
+            ```

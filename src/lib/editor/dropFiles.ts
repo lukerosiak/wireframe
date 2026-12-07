@@ -2,15 +2,18 @@
 // dropped image is placed in whichever editor it physically landed in, or
 // the nearest one in that pane, after the line under the pointer.
 //
-// Units: Tauri types the drop position as a PhysicalPosition, but on both
-// macOS (WKWebView's draggingLocation, in points) and Linux (GTK widget
-// coordinates) it is really in CSS pixels already. Dividing by
+// Units: Tauri types the drop position as a PhysicalPosition. On macOS
+// (WKWebView's draggingLocation, in points) and Linux (GTK widget
+// coordinates) it is really in CSS pixels already: dividing by
 // devicePixelRatio halved it on a Retina screen, so drops landed nowhere.
+// On Windows it is physical (WebView2 reports client pixels via
+// ScreenToClient), so there it does need dividing on a scaled display.
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { EditorView } from "@codemirror/view";
 import { dropTarget } from "./references";
 import { insertDroppedImage } from "./paste";
+import { isWindows } from "$lib/api";
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"]);
 
@@ -70,7 +73,9 @@ export function initDropHandling() {
     }
     if (p.type === "enter") images = p.paths.some(isImagePath);
     if (!images) return;
-    const { x, y } = p.position;
+    const scale = isWindows ? window.devicePixelRatio || 1 : 1;
+    const x = p.position.x / scale;
+    const y = p.position.y / scale;
     const hit = viewNear(x, y);
     if (p.type !== "drop") {
       showMarker(hit ? dropTarget(hit.view, x, hit.y).marker : null);

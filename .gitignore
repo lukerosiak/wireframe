@@ -15,3 +15,7 @@ vite.config.ts.timestamp-*
 CLAUDE.md
 ARCHITECTURE.md
 SPECS.md
+
+# Syncthing temp and conflict files
+.syncthing.*
+*.sync-conflict-*

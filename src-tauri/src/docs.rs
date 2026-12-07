@@ -212,22 +212,29 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
     Some(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// Ask the macOS helper (PDFKit and Vision; macos/extract.swift). `None` off
-/// macOS, or if it couldn't read the file, so the caller falls back to
-/// poppler and tesseract.
-fn apple(mode: &str, path: &Path) -> Option<String> {
-    let helper = crate::tools::apple_helper()?;
-    let out = std::process::Command::new(helper).arg(mode).arg(path).output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+/// Ask the platform's built-in reader: PDFKit and Vision on macOS
+/// (macos/extract.swift), PDFium and Windows' OCR on Windows (winextract.rs).
+/// `None` on Linux, or if it couldn't read the file, so the caller falls
+/// back to poppler and tesseract.
+fn native(mode: &str, path: &Path) -> Option<String> {
+    // Tests can't start the app as a child process: call it directly.
+    #[cfg(all(windows, test))]
+    return crate::winextract::run(mode, path).ok();
+    #[cfg(not(all(windows, test)))]
+    {
+        let mut cmd = crate::tools::native_extractor()?;
+        let out = cmd.arg(mode).arg(path).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    }
 }
 
-/// Text a macOS-only route produced, if it produced any.
+/// Text a route produced, if it produced any.
 fn nonempty(text: Option<String>) -> Option<String> {
     text.filter(|t| !t.trim().is_empty())
 }
 
 fn page_count(path: &Path) -> Option<usize> {
-    if let Some(n) = apple("pages", path).and_then(|n| n.trim().parse().ok()) {
+    if let Some(n) = native("pages", path).and_then(|n| n.trim().parse().ok()) {
         return Some(n);
     }
     let info = run("pdfinfo", &[&path.to_string_lossy()])?;
@@ -236,9 +243,9 @@ fn page_count(path: &Path) -> Option<usize> {
         .and_then(|n| n.trim().parse().ok())
 }
 
-/// OCR a PDF or an image: Vision on macOS, else tesseract.
+/// OCR a PDF or an image: Vision (macOS) or Windows' OCR, else tesseract.
 fn ocr(path: &Path) -> Option<String> {
-    if let Some(t) = nonempty(apple("ocr", path)) {
+    if let Some(t) = nonempty(native("ocr", path)) {
         return Some(t);
     }
     if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
@@ -302,8 +309,8 @@ fn extract(path: &Path, force_ocr: bool) -> Option<String> {
     let p = path.to_string_lossy().into_owned();
     match ext.as_str() {
         "pdf" => {
-            // PDFKit on macOS, else poppler.
-            let text = nonempty(apple("text", path))
+            // PDFKit (macOS) or PDFium (Windows), else poppler.
+            let text = nonempty(native("text", path))
                 .or_else(|| run("pdftotext", &["-layout", &p, "-"]))
                 .unwrap_or_default();
             // A page count we can't read counts as "very long", so an odd
@@ -315,13 +322,26 @@ fn extract(path: &Path, force_ocr: bool) -> Option<String> {
                 PdfPlan::Ocr => ocr(path).or(Some(text)),
             }
         }
-        // `textutil` comes with macOS and reads all of these but epub; pandoc
-        // is the fallback (and the only route on Linux).
-        "docx" | "odt" | "rtf" | "html" | "htm" => nonempty(textutil(&p)).or_else(|| run("pandoc", &["-t", "plain", "-o", "-", &p])),
+        // Read in Rust first (office.rs: no outside tool on any platform),
+        // then `textutil` (macOS) or pandoc for anything that didn't parse.
+        "docx" | "odt" | "rtf" => {
+            let own = match ext.as_str() {
+                "docx" => crate::office::docx(path),
+                "odt" => crate::office::odt(path),
+                _ => crate::office::rtf(path),
+            };
+            nonempty(own)
+                .or_else(|| nonempty(textutil(&p)))
+                .or_else(|| run("pandoc", &["-t", "plain", "-o", "-", &p]))
+        }
+        "html" | "htm" => nonempty(textutil(&p)).or_else(|| run("pandoc", &["-t", "plain", "-o", "-", &p])),
         "epub" => run("pandoc", &["-t", "plain", "-o", "-", &p]),
+        // Old binary Word files: no Rust reader. `soffice` is LibreOffice's
+        // name on Windows (and macOS); `libreoffice` is the Linux launcher.
         "doc" => nonempty(textutil(&p))
             .or_else(|| run("antiword", &[&p]))
-            .or_else(|| run("libreoffice", &["--headless", "--cat", &p])),
+            .or_else(|| run("libreoffice", &["--headless", "--cat", &p]))
+            .or_else(|| run("soffice", &["--headless", "--cat", &p])),
         "txt" | "md" | "csv" | "json" | "log" => fs::read_to_string(path).ok(),
         "png" | "jpg" | "jpeg" | "tif" | "tiff" | "webp" | "heic" => ocr(path),
         _ => None,
@@ -466,7 +486,13 @@ pub(crate) fn checked_name(old: &str, new: &str) -> Result<String, String> {
         return Err("The name can't be empty.".into());
     }
     if new.contains('/') || new.contains('\\') {
-        return Err("The name can't contain / or \\. Move the file in Finder or Files to change its folder.".into());
+        return Err("The name can't contain / or \\. Move the file in your file manager to change its folder.".into());
+    }
+    // Names Windows can't store. Refused everywhere, not only on Windows:
+    // the vault may sync to a Windows machine, where such a file would fail
+    // to arrive.
+    if let Some(c) = new.chars().find(|c| r#"<>:"|?*"#.contains(*c)) {
+        return Err(format!("The name can't contain {c} (Windows doesn't allow < > : \" | ? * in file names)."));
     }
     if new.starts_with('.') {
         return Err("The name can't start with a dot (the file would be hidden).".into());
@@ -482,6 +508,18 @@ pub(crate) fn checked_name(old: &str, new: &str) -> Result<String, String> {
     };
     if name.len() > 255 {
         return Err("The name is too long.".into());
+    }
+    if name.ends_with('.') || name.ends_with(' ') {
+        return Err("The name can't end with a dot or a space (Windows doesn't allow it).".into());
+    }
+    let stem = name.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
+    let reserved = ["CON", "PRN", "AUX", "NUL"].contains(&stem.as_str())
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && stem.as_bytes()[3].is_ascii_digit()
+            && stem.as_bytes()[3] != b'0');
+    if reserved {
+        return Err(format!("“{stem}” is a name Windows reserves for devices; choose another."));
     }
     Ok(name)
 }
@@ -604,6 +642,13 @@ mod tests {
         assert!(checked_name("a.pdf", "x/y").is_err());
         assert!(checked_name("a.pdf", ".hidden").is_err());
         assert!(checked_name("a.pdf", "a.sync-conflict-1.pdf").is_err());
+        // Names Windows can't store, refused on every platform.
+        for bad in ["Q3: results", "what?", "a|b", "<draft>", "say \"hi\"", "star*", "CON", "nul", "com1", "LPT9.backup"] {
+            assert!(checked_name("a.pdf", bad).is_err(), "{bad} should be refused");
+        }
+        assert!(checked_name("README", "notes.").is_err(), "a trailing dot");
+        assert_eq!(checked_name("a.pdf", "Console notes").unwrap(), "Console notes.pdf");
+        assert_eq!(checked_name("a.pdf", "COM0 list").unwrap(), "COM0 list.pdf");
     }
 
     #[test]
@@ -743,7 +788,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn macos_reads_pdfs_and_scans_without_poppler() {
-        assert!(crate::tools::apple_helper().is_some(), "build.rs should have built wireframe-extract");
+        assert!(crate::tools::native_extractor().is_some(), "build.rs should have built wireframe-extract");
         let tmp = std::env::temp_dir().join(format!("wireframe-apple-{}", std::process::id()));
         fs::create_dir_all(&tmp).unwrap();
 

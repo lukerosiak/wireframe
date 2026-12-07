@@ -12,7 +12,7 @@
 <script lang="ts">
   // A pasted/dropped image, shown in place of its Markdown image line: a
   // thumbnail with title/source, click-to-enlarge, and Open / Reveal actions.
-  import { isMac, openImage, revealImage, readImage } from "$lib/api";
+  import { fileManager, openImage, revealImage, readImage } from "$lib/api";
   import { openUrl } from "@tauri-apps/plugin-opener";
 
   let { title, path, source, onremove }: { title: string; path: string; source: string; onremove?: () => void } =
@@ -78,7 +78,7 @@
     {/if}
     <span class="actions">
       <button onclick={() => openImage(path)}>Open</button>
-      <button onclick={() => revealImage(path)}>Reveal in {isMac ? "Finder" : "Files"}</button>
+      <button onclick={() => revealImage(path)}>Reveal in {fileManager}</button>
       {#if onremove}<button class="remove" onclick={onremove}>Remove</button>{/if}
     </span>
   </figcaption>

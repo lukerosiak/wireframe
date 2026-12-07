@@ -5,12 +5,27 @@ mod fracindex;
 mod history;
 mod images;
 mod index;
+mod office;
+#[cfg(any(windows, test))]
+mod pdfium;
 mod structure;
 mod tools;
 mod topic;
 mod vault;
+#[cfg(windows)]
+mod winextract;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// `wireframe --extract <text|pages|ocr> <file>`: on Windows the app reads
+/// documents in a child copy of itself (winextract.rs). Returns the exit
+/// status when that's what was asked for, or `None` to start the app.
+pub fn extract_cli() -> Option<i32> {
+    #[cfg(windows)]
+    return winextract::cli();
+    #[cfg(not(windows))]
+    None
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())

@@ -105,7 +105,33 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
         f.write_all(bytes).map_err(|e| e.to_string())?;
         f.sync_all().map_err(|e| e.to_string())?;
     }
-    fs::rename(&tmp, path).map_err(|e| e.to_string())
+    rename_replacing(&tmp, path)
+}
+
+/// `fs::rename` over an existing file, retried for a moment on Windows.
+/// There, replacing a file fails while another program has it open, and
+/// antivirus scanners, the search indexer and Syncthing all open files
+/// briefly right after they change. Elsewhere one try is the answer.
+fn rename_replacing(from: &Path, to: &Path) -> Result<(), String> {
+    // Access denied, sharing violation, lock violation.
+    const BUSY: [i32; 3] = [5, 32, 33];
+    let mut wait = std::time::Duration::from_millis(10);
+    let mut waited = std::time::Duration::ZERO;
+    loop {
+        match fs::rename(from, to) {
+            Ok(()) => return Ok(()),
+            Err(e)
+                if cfg!(windows)
+                    && e.raw_os_error().is_some_and(|c| BUSY.contains(&c))
+                    && waited < std::time::Duration::from_secs(2) =>
+            {
+                std::thread::sleep(wait);
+                waited += wait;
+                wait = (wait * 2).min(std::time::Duration::from_millis(200));
+            }
+            Err(e) => return Err(e.to_string()),
+        }
+    }
 }
 
 /// The data folder inside a chosen folder.

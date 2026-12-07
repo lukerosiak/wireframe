@@ -8,7 +8,7 @@
   --accent: #3b6ea5;
   --border: #d6d4cb;
   --selection: #cfdcec;
-  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace;
   --font-size: 15px;
   color-scheme: light;
 }

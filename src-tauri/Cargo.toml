@@ -16,6 +16,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+# Checking the PDFium download (build.rs, Windows).
+sha2 = "0.10"
+hex = "0.4"
 
 [dependencies]
 tauri = { version = "2", features = [] }
@@ -29,6 +32,29 @@ ulid = "1"
 sha2 = "0.10"
 hex = "0.4"
 base64 = "0.22"
+# Reading .docx and .odt (zip files of XML) without outside tools.
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+quick-xml = "0.42"
+
+# Windows reads PDFs with PDFium (pdfium.dll, fetched by build.rs) and does
+# OCR with Windows' own engine.
+[target.'cfg(windows)'.dependencies]
+pdfium-render = { version = "0.9.7", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+windows = { version = "0.101", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Security_Cryptography",
+    "Storage",
+    "Storage_Streams",
+    "Win32_System_WinRT",
+] }
+
+[dev-dependencies]
+# The PDFium module is also tested elsewhere, against a library named by
+# WIREFRAME_PDFIUM.
+pdfium-render = { version = "0.9.7", default-features = false, features = ["pdfium_latest", "thread_safe"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

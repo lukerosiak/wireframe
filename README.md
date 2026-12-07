@@ -1,6 +1,49 @@
 # Wireframe
 
-A desktop app for keeping notes and gathering evidence in a sprawling investigation. Notes are a tree of **topics** written in Markdown, with **references** between them, and a **Documents** section that holds your source files (PDFs, Word files, and so on) and makes their text searchable.
+A simple desktop app for keeping notes and gathering evidence in a sprawling investigation. Do you have a giant Word document with a bunch of sections that you constantly jump around in – or in the alternative, a bunch of separate notes files where you have to remember which to re-open? Wireframe fixes that.
+
+Point it at a directory for a given project and start taking notes. You organize your notes as a tree of **topics**, which can link to other topics via **references**. You'll never need to jump around in different windows and documents again.
+
+Anytime you want to go off on a tangent or provide more granular detail about something within the topic, just type `##` and then a title/heading. The #s create the tree branching. This turns all your notes into an outline you can navigate using the left sidebar. 
+
+You can click a sub-topic on the outline to open it like a standalone file, or click higher up the tree to view it as one long document. More commonly, I press CMD-G for global search, and type any text. It will search all your notes *and* any PDFs, Word documents, etc stored in the `wireframe/Documents` directory of your project folder. (CMD-F only searches what's open on the screen.)
+
+You can open two panes side-by-side, by right-clicking on a topic in the outline, or holding SHIFT while you click.
+
+The text is stored as Markdown, meaning it's deliberately simple and strips out Word formatting cruft, wacky fonts, etc. Everything is stored as simple text files on your local computer – nothing hits the cloud. Everything is constantly auto-saved.
+
+You can paste in screenshots and it will show you thumbnails of them in your document, while also storing full-size versions. 
+
+It might look like this:
+
+```
+# Acme Corp
+
+Acme is a corrupt company. <All your general notes about Acme here, as long as you want>
+
+## Executives <two #s means we're creating a sub-directory under Acme>
+
+### CEO Joe Smith
+
+Born January 9, 1960. <drag in a picture>
+
+### CFO Jane Allen
+
+From Talahassee, Florida
+
+-> Reference: Talahassee properties <drag a topic from the sidebar to link to it here. We know that not everything is just a sub-topic of something else; sub-topics also inter-relate to each other in various ways>
+
+# Talahassee properties
+
+## 123 Main St
+
+A dead body was found here [] <type `[]` to add a footnote. Footnotes avoid bogging down your document with stuff you want to store, but not distract you. Footnote text is hidden unless you click the footnote.>
+
+-> Reference: 123-Main-tax-record.pdf <store PDFs in the Documents directory of your folder and they automatically appear as topics, so you can drag them in as a reference>
+
+<- Referenced by: CFO Jane Allen <when Topic A references Topic B, it automatically makes note of that in Topic B. You can use this as tagging of sorts.>
+
+```
 
 
 ## What it does
@@ -45,9 +88,17 @@ It installs what's needed to build the app (Apple's command line tools, Rust and
 
 Building it on your own Mac is what lets it open without Apple's "unidentified developer" warning, since nothing is downloaded as an app. Reading PDFs, OCR and Word files use what's built into macOS. Exporting to Word, HTML or PDF needs [pandoc](https://pandoc.org/installing.html).
 
+## Installing on Windows
+
+Download `Wireframe_…_x64-setup.exe` from the [latest release](https://github.com/lukerosiak/wireframe/releases/latest) and run it. It installs for you alone, with no administrator password, and fetches Microsoft's WebView2 if the PC doesn't have it (Windows 10 and 11 usually do).
+
+The installer isn't code-signed, so Windows SmartScreen says it "protected your PC". Click **More info**, then **Run anyway**.
+
+Reading PDFs, OCR and Word files need nothing else: PDFs are read with PDFium (Chrome's PDF engine, included), and scans with Windows' own OCR, which reads the languages installed in Windows (Settings → Time & language → Language & region). Exporting to Word, HTML or PDF needs pandoc: `winget install --id JohnMacFarlane.Pandoc`.
+
 ## Building and running
 
-You need Node.js, Rust (via rustup) and Tauri's system dependencies. On macOS, text extraction and OCR use the system's own PDFKit, Vision and `textutil`, and the command-line tools below are optional extras. On Linux they do the extracting; anything missing just means that file type isn't extracted.
+You need Node.js (24 or later, for the tests), Rust (via rustup) and Tauri's system dependencies. Word, OpenDocument and RTF files are read in Rust on every platform. On macOS, PDFs and OCR use the system's own PDFKit and Vision; on Windows, PDFium (downloaded by the build) and Windows' OCR. On Linux, poppler and tesseract do that; anything missing just means that file type isn't extracted.
 
 **macOS**
 
@@ -65,7 +116,15 @@ sudo pacman -S --needed base-devel webkit2gtk-4.1 libappindicator-gtk3 librsvg o
 rustup default stable
 ```
 
-Then:
+**Windows**
+
+Install the [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (the "Desktop development with C++" workload), then:
+
+```powershell
+winget install Rustlang.Rustup OpenJS.NodeJS.LTS
+```
+
+Then, on any platform:
 
 ```sh
 npm install
@@ -73,12 +132,12 @@ npm run tauri dev      # run the app
 npm run tauri build    # build a release bundle
 ```
 
-On Wayland with NVIDIA, webkit2gtk can crash at launch. The `tauri` npm script sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` to avoid this.
+On Wayland with NVIDIA, webkit2gtk can crash at launch; the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` for itself on Linux to avoid this.
 
 
 ## Architecture
 
-Built with Tauri 2, SvelteKit (Svelte 5) and CodeMirror 6. It runs on macOS and Linux (developed on Omarchy / Hyprland).
+Built with Tauri 2, SvelteKit (Svelte 5) and CodeMirror 6. It runs on macOS, Windows and Linux (developed on macOS and Omarchy / Hyprland).
 
 ## Development
 
@@ -88,5 +147,6 @@ npm test                           # frontend unit tests (Node's test runner)
 cd src-tauri && cargo test --lib   # backend tests
 ```
 
-- [SPECS.md](SPECS.md) is the original request (from when the app was called Treemap).
 - The tutorial's screenshots are taken from the real UI with a fake backend: run `npm run dev`, then `npm run shots`.
+- GitHub Actions runs the checks and tests on macOS, Windows and Linux for every push (`.github/workflows/ci.yml`). Pushing a tag like `v0.2.0` builds the Windows installer into a draft release (`release.yml`); set the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` first.
+- The PDFium test runs on Windows, or anywhere `WIREFRAME_PDFIUM` points at a PDFium library.

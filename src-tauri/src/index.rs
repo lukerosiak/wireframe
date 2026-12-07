@@ -500,7 +500,7 @@ mod tests {
         fs::remove_file(dir.join("b.md")).unwrap();
         assert_eq!(idx.reconcile_all().unwrap(), ["b"]);
         assert_eq!(idx.children(None).unwrap(), [("a".to_string(), "V".to_string())]);
-        fs::remove_dir_all(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir); // best effort: Windows keeps open files
     }
 
     /// Our own writes must always re-read: a same-size change (here a `pos`)
@@ -527,7 +527,7 @@ mod tests {
 
         assert_eq!(idx.reconcile_written(&dir.join("a.md")).unwrap(), ["a"]);
         assert_eq!(idx.children(None).unwrap(), [("a".to_string(), "W".to_string())]);
-        fs::remove_dir_all(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -545,7 +545,7 @@ mod tests {
         write(&dir, &a);
         idx.reconcile_all().unwrap();
         assert!(idx.all_refs().unwrap().is_empty());
-        fs::remove_dir_all(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir); // best effort: Windows keeps open files
     }
 
     /// A vault-shaped temp dir: `topics/` with `docs-text/` beside it.
@@ -581,7 +581,7 @@ mod tests {
         let hit = &idx.search("filing", Scope::All, 50).unwrap()[0];
         assert_eq!(hit.id, "body");
         assert!(hit.excerpt.contains(&format!("{HL_OPEN}filed{HL_CLOSE}")), "excerpt: {:?}", hit.excerpt);
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -607,7 +607,7 @@ mod tests {
         idx.reindex_text("d_1").unwrap();
         assert_eq!(found(&idx, "payroll", Scope::All), ["d_1"]);
         assert!(found(&idx, "ledger", Scope::All).is_empty(), "the old text is gone");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -625,7 +625,7 @@ mod tests {
         under.sort();
         assert_eq!(under, ["child", "grandchild", "root"], "the whole subtree, and nothing outside it");
         assert_eq!(found(&idx, "shared", Scope::All).len(), 4);
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -647,7 +647,7 @@ mod tests {
         assert!(found(&idx, "\"report quarterly\"", Scope::All).is_empty(), "a phrase keeps its order");
         assert!(idx.search("", Scope::All, 50).unwrap().is_empty());
         assert!(idx.search("   ", Scope::All, 50).unwrap().is_empty());
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -660,6 +660,6 @@ mod tests {
         idx.reconcile_all().unwrap();
         let ids: Vec<_> = idx.children(Some("p")).unwrap().into_iter().map(|(i, _)| i).collect();
         assert_eq!(ids, ["y", "z", "x"]);
-        fs::remove_dir_all(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir); // best effort: Windows keeps open files
     }
 }

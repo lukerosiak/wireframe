@@ -80,7 +80,9 @@ fn absolutise_images(body: &str, dir: &Path) -> String {
         let tail = &rest[i + 2..];
         let end = tail.find([')', ' ']).unwrap_or(tail.len());
         out.push('<');
-        out.push_str(&dir.join(&tail[..end]).to_string_lossy());
+        // Forward slashes even on Windows: pandoc reads a backslash in a
+        // Markdown link as an escape, and Windows takes `/` in paths.
+        out.push_str(&dir.join(&tail[..end]).to_string_lossy().replace('\\', "/"));
         out.push('>');
         rest = &tail[end..];
     }
@@ -337,7 +339,7 @@ mod tests {
             "# Root\n\nOpening line.\n\n## Child\n\nChild text.\n\n### Grandchild\n\n",
             "got:\n{md}"
         );
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -352,7 +354,7 @@ mod tests {
         let inlined = build(&o, "root", Refs::Inline).unwrap();
         assert!(inlined.contains("> **Other topic**"), "got:\n{inlined}");
         assert!(inlined.contains("> Their text."));
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -366,7 +368,7 @@ mod tests {
         assert!(md.contains("> **B**"));
         assert!(md.contains("> B's text."));
         assert!(md.contains("> *See: A*"), "the second level is named, not inlined:\n{md}");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -381,7 +383,7 @@ mod tests {
         assert!(md.contains("[^1]: First source."));
         assert!(md.contains("Another.[^2]"), "the child's footnote is renumbered:\n{md}");
         assert!(md.contains("[^2]: Second source."));
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -396,7 +398,7 @@ mod tests {
 
         let md = build(&o, "root", Refs::Omit).unwrap();
         assert!(md.contains("*Document: Court filings/exhibit.pdf*"), "got:\n{md}");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -418,6 +420,6 @@ mod tests {
         doc.kind = "document".into();
         write_topic(&o, &doc).unwrap();
         assert!(build(&o, "d_1", Refs::List).is_err(), "a document isn't a document to export");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 }

@@ -196,7 +196,7 @@ mod tests {
         assert_eq!(after.body, "their text");
         assert_eq!(after.parent.as_deref(), Some("t_parent"), "our structure stays");
         assert_eq!(after.pos, "m");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -209,6 +209,6 @@ mod tests {
         sweep_derived(&o);
         assert!(text.join("d_1.txt").exists());
         assert!(!text.join("d_1.sync-conflict-20261126-054500-K3H.txt").exists());
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 }

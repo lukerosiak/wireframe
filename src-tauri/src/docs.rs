@@ -598,7 +598,7 @@ mod tests {
         scan(&o).unwrap();
         assert_eq!(fs::read_to_string(o.topics_dir.join(format!("{doc_id}.md"))).unwrap(), before);
         assert_eq!(ids(&o, ROOT).len(), 2, "no duplicates");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -629,7 +629,7 @@ mod tests {
         scan(&o).unwrap();
         assert_eq!(ids(&o, ROOT), [id.clone()]);
         assert_eq!(extra_of(&read(&o, &id).unwrap(), "missing").unwrap(), "true");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -678,7 +678,7 @@ mod tests {
         // A change of case only goes through.
         rename(&o, &id, "10-k 2023").unwrap();
         assert_eq!(read(&o, &id).unwrap().title, "10-k 2023.pdf");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -711,7 +711,7 @@ mod tests {
         scan(&o).unwrap();
         assert_eq!(ids(&o, &folder), copy, "the copy is untouched");
         assert_eq!(extra_of(&read(&o, &original).unwrap(), "missing").unwrap(), "true");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -731,7 +731,7 @@ mod tests {
                 .map(|e| e.file_name().to_string_lossy().into_owned())
                 .collect();
             got.sort();
-            fs::remove_dir_all(&tmp).unwrap();
+            let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
             got
         };
         let (a, b) = (mk("a"), mk("b"));
@@ -764,8 +764,8 @@ mod tests {
         let (tmp_b, b) = mk("b");
         assert_eq!(a, b);
         assert!(a.len() >= 3, "documents topic, folder, two files");
-        fs::remove_dir_all(&tmp_a).unwrap();
-        fs::remove_dir_all(&tmp_b).unwrap();
+        let _ = fs::remove_dir_all(&tmp_a); // best effort: Windows keeps open files
+        let _ = fs::remove_dir_all(&tmp_b); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -820,7 +820,7 @@ mod tests {
         // An image on its own.
         let text = extract(&shot, false).unwrap();
         assert!(text.contains("Directors"), "{text}");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -834,6 +834,6 @@ mod tests {
         assert_eq!(fs::read_to_string(text_path(&o, &needs[0])).unwrap(), "findings here");
         // Already extracted: skipped.
         assert!(!extract_one(&o, &needs[0], false).unwrap());
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 }

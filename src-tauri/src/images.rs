@@ -124,7 +124,7 @@ mod tests {
         assert!(p2.ends_with("-org-chart-2.png"));
         assert!(p3.ends_with("-org-chart-3.png"));
         assert_eq!(fs::read(tmp.join(Path::new(&p1).strip_prefix("images/").unwrap())).unwrap(), b"a");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]

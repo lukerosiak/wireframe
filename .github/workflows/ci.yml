@@ -17,9 +17,9 @@ jobs:
         os: [macos-latest, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           # The frontend tests rely on Node running TypeScript directly.
           node-version: 24
@@ -44,6 +44,19 @@ jobs:
       # The Rust crate embeds the built frontend, so it has to exist first.
       - run: npm run build
 
+      # On failure, the failing tests and their messages are also posted as
+      # one annotation: unlike the log, annotations can be read without
+      # signing in to GitHub (through the API too).
       - name: Rust tests
         working-directory: src-tauri
-        run: cargo test --lib -- --nocapture
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cargo test --lib -- --nocapture 2>&1 | tee test-output.txt; then
+            summary=$(grep -E "^test .* FAILED|panicked at|^error(\[|:)|^ *--> " -A4 test-output.txt | head -120)
+            summary=${summary//'%'/'%25'}
+            summary=${summary//$'\r'/}
+            summary=${summary//$'\n'/'%0A'}
+            echo "::error title=Rust tests failed on ${{ runner.os }}::${summary}"
+            exit 1
+          fi

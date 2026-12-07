@@ -511,7 +511,7 @@ mod tests {
         let stray = tmp.join("stray");
         fs::create_dir_all(stray.join("treemap")).unwrap();
         assert_eq!(data_dir(&stray), stray.join("wireframe"));
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -530,7 +530,7 @@ mod tests {
         fs::write(&docs, "edited").unwrap();
         ensure_layout(&tmp).unwrap();
         assert_eq!(fs::read_to_string(&docs).unwrap(), "edited");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -565,7 +565,7 @@ mod tests {
         // External delete → reported.
         fs::remove_file(dir.join("t_ext.md")).unwrap();
         assert_eq!(wait().unwrap(), ["t_ext"]);
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -597,7 +597,7 @@ mod tests {
         assert!(move_in(&o, "a", Some("b".into()), None).is_err(), "into own descendant");
         assert!(move_in(&o, "a", Some("a".into()), None).is_err(), "into itself");
         assert!(move_in(&o, "documents", Some("a".into()), None).is_err(), "system topic");
-        fs::remove_dir_all(&tmp).unwrap();
+        let _ = fs::remove_dir_all(&tmp); // best effort: Windows keeps open files
     }
 
     #[test]

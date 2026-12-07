@@ -323,7 +323,7 @@ mod tests {
         assert_eq!(kids(&o, Some(&by("A1"))), [by("A1x")]);
         assert!(kids(&o, Some(&by("A2"))).is_empty(), "A2 starts empty");
         assert_eq!(read(&o, &by("A1x")).unwrap().body, "body of A1x\n");
-        fs::remove_dir_all(o.dir.parent().unwrap()).unwrap();
+        let _ = fs::remove_dir_all(o.dir.parent().unwrap()); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -343,7 +343,7 @@ mod tests {
         // The reference in b is left alone (it will render as deleted).
         assert_eq!(read(&o, "b").unwrap().body, "@ref(a1)\n");
         assert!(delete_in(&o, "documents").is_err());
-        fs::remove_dir_all(o.dir.parent().unwrap()).unwrap();
+        let _ = fs::remove_dir_all(o.dir.parent().unwrap()); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -356,7 +356,7 @@ mod tests {
         assert_eq!(read(&o, "a").unwrap().body, "one");
         assert_eq!(read(&o, &n.id).unwrap().body, "two\n");
         assert_eq!(kids(&o, Some("a")), [n.id.as_str(), "a1"]);
-        fs::remove_dir_all(o.dir.parent().unwrap()).unwrap();
+        let _ = fs::remove_dir_all(o.dir.parent().unwrap()); // best effort: Windows keeps open files
     }
 
     #[test]
@@ -376,6 +376,6 @@ mod tests {
         let hist = fs::read_dir(o.dir.join("history/n")).unwrap().count();
         assert_eq!(hist, 1, "merged topic kept in history");
         assert!(merge_in(&o, "documents", "s", "", "", None, None).is_err());
-        fs::remove_dir_all(o.dir.parent().unwrap()).unwrap();
+        let _ = fs::remove_dir_all(o.dir.parent().unwrap()); // best effort: Windows keeps open files
     }
 }

@@ -353,7 +353,11 @@
 <style>
   .outline {
     width: 17rem;
-    flex-shrink: 0;
+    /* Shrinks once the window is too narrow for 17rem plus a readable pane
+       (titles ellipsize), rather than keeping its width and squeezing the
+       text into what's left. */
+    flex-shrink: 1;
+    min-width: min(11rem, 30%);
     border-right: 1px solid var(--border);
     background: var(--bg-alt);
     display: flex;

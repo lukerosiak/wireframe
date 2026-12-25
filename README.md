@@ -72,8 +72,6 @@ wireframe/
   history/     earlier versions of topics
 ```
 
-(Vaults created before the app was renamed from Treemap keep a `treemap/` folder, and it goes on working.)
-
 It's all plain files, so the folder can be synced between machines (it's designed for Syncthing) and read without the app. The search index is kept outside the folder, in the app's data directory, and is rebuilt when needed.
 
 ## Installing on a Mac
@@ -96,57 +94,49 @@ The installer isn't code-signed, so Windows SmartScreen says it "protected your 
 
 Reading PDFs, OCR and Word files need nothing else: PDFs are read with PDFium (Chrome's PDF engine, included), and scans with Windows' own OCR, which reads the languages installed in Windows (Settings → Time & language → Language & region). Exporting to Word, HTML or PDF needs pandoc: `winget install --id JohnMacFarlane.Pandoc`.
 
-## Building and running
+## Installing on Linux
 
-You need Node.js (24 or later, for the tests), Rust (via rustup) and Tauri's system dependencies. Word, OpenDocument and RTF files are read in Rust on every platform. On macOS, PDFs and OCR use the system's own PDFKit and Vision; on Windows, PDFium (downloaded by the build) and Windows' OCR. On Linux, poppler and tesseract do that; anything missing just means that file type isn't extracted.
-
-**macOS**
-
-```sh
-xcode-select --install
-brew install node rustup poppler tesseract pandoc
-rustup default stable
-```
-
-**Arch Linux / Omarchy**
+There's no packaged download yet, so you build it from source. On Arch (or Omarchy):
 
 ```sh
 sudo pacman -S --needed base-devel webkit2gtk-4.1 libappindicator-gtk3 librsvg openssl \
   rustup nodejs npm poppler tesseract tesseract-data-eng pandoc-cli
 rustup default stable
+git clone https://github.com/lukerosiak/wireframe.git ~/.wireframe/src
+cd ~/.wireframe/src
+npm ci
+npm run tauri build -- --no-bundle
 ```
 
-**Windows**
-
-Install the [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (the "Desktop development with C++" workload), then:
-
-```powershell
-winget install Rustlang.Rustup OpenJS.NodeJS.LTS
-```
-
-Then, on any platform:
+The first build takes 5–15 minutes. Then put it where your app launcher will find it:
 
 ```sh
-npm install
-npm run tauri dev      # run the app
-npm run tauri build    # build a release bundle
+install -Dm755 src-tauri/target/release/wireframe ~/.local/bin/wireframe
+install -Dm644 src-tauri/icons/128x128.png \
+  ~/.local/share/icons/hicolor/128x128/apps/wireframe.png
+cat > ~/.local/share/applications/wireframe.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Wireframe
+Comment=Notes and evidence for a sprawling investigation
+Exec=$HOME/.local/bin/wireframe
+Icon=wireframe
+Terminal=false
+Categories=Office;
+EOF
 ```
 
-On Wayland with NVIDIA, webkit2gtk can crash at launch; the app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` for itself on Linux to avoid this.
-
-
-## Architecture
-
-Built with Tauri 2, SvelteKit (Svelte 5) and CodeMirror 6. It runs on macOS, Windows and Linux (developed on macOS and Omarchy / Hyprland).
-
-## Development
+To update, pull and build again:
 
 ```sh
-npm run check                      # Svelte and TypeScript type check
-npm test                           # frontend unit tests (Node's test runner)
-cd src-tauri && cargo test --lib   # backend tests
+cd ~/.wireframe/src && git pull && npm ci && npm run tauri build -- --no-bundle
+install -Dm755 src-tauri/target/release/wireframe ~/.local/bin/wireframe
 ```
 
-- The tutorial's screenshots are taken from the real UI with a fake backend: run `npm run dev`, then `npm run shots`.
-- GitHub Actions runs the checks and tests on macOS, Windows and Linux for every push (`.github/workflows/ci.yml`). Pushing a tag like `v0.2.0` builds the Windows installer into a draft release (`release.yml`); set the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` first.
-- The PDFium test runs on Windows, or anywhere `WIREFRAME_PDFIUM` points at a PDFium library.
+`install` replaces the file rather than writing into it, so updating while Wireframe is open is fine: the running copy carries on until you quit it.
+
+On other distributions the package names differ; see Tauri's [Linux prerequisites](https://v2.tauri.app/start/prerequisites/#linux) for the webkit2gtk-4.1 and build dependencies. Reading PDFs and OCR of scans use poppler and tesseract, and exporting to Word, HTML or PDF uses pandoc; anything you leave out just means that part doesn't work.
+
+## Modifying Wireframe
+
+Wireframe is built with Tauri 2, SvelteKit (Svelte 5) and CodeMirror 6. [DEVELOPING.md](DEVELOPING.md) covers building it, running the tests and the layout of the code.

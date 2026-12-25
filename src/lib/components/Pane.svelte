@@ -227,6 +227,10 @@
     margin: 0 auto;
     padding: 2rem 1.5rem 40vh;
   }
+  /* In a narrow window the side padding is a big share of the text column. */
+  @media (max-width: 40rem) {
+    .pane-content { padding: 1rem 0.6rem 40vh; }
+  }
   .error {
     color: #c0392b;
     font-size: 0.85em;

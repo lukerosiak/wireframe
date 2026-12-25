@@ -70,6 +70,10 @@
   .title {
     color: var(--fg-muted);
     text-decoration: underline;
+    /* A flex item of the row: without these a long title overflows the pane
+       in a narrow window instead of wrapping. */
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
     text-underline-offset: 3px;
   }

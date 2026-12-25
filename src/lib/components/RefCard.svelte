@@ -115,6 +115,10 @@
     font-weight: 600;
     color: var(--fg);
     text-align: left;
+    /* A flex item of the row: without these a long title overflows the pane
+       in a narrow window instead of wrapping. */
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
     text-underline-offset: 3px;

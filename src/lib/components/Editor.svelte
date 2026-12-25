@@ -92,7 +92,10 @@
     "&": { color: "var(--fg)", backgroundColor: "transparent" },
     "&.cm-focused": { outline: "none" },
     ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.65" },
-    ".cm-content": { padding: "0", caretColor: "var(--accent)" },
+    // min-width: the content is a flex item of .cm-scroller, and its automatic
+    // minimum size kept the editor at its widest, so text didn't re-wrap when
+    // the window (or the pane divider) narrowed.
+    ".cm-content": { padding: "0", caretColor: "var(--accent)", minWidth: "0" },
     ".cm-line": { padding: "0" },
     ".cm-cursor": { borderLeftColor: "var(--accent)", borderLeftWidth: "2px" },
     ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {

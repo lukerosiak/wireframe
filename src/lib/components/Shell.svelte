@@ -502,6 +502,11 @@
   .shell {
     height: 100vh;
     display: grid;
+    /* minmax(0, …), not 1fr: an auto column is at least as wide as its
+       content's min-content width, so shrinking the window past that pushed
+       the panes off the right edge, where `overflow: hidden` on the body cut
+       them off with nothing to scroll. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
   }
 
@@ -526,15 +531,23 @@
     color: var(--fg-muted);
     font-size: 0.85em;
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .body {
     display: flex;
+    min-width: 0;
     min-height: 0;
   }
   .panes {
     flex: 1;
-    min-width: 0;
+    /* The pane keeps a readable width and the outline gives way first (it can
+       shrink to min-width). Capped as a percentage so the two floors can
+       never add up to more than the window. */
+    min-width: min(20rem, 55%);
     display: flex;
   }
   .pane {
